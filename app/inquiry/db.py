@@ -1,10 +1,12 @@
 """Database tables and connection. SQLAlchemy lets the same code use SQLite locally and Azure SQL in the cloud."""
 
 import logging
+import struct
 import time
+from collections.abc import Callable
 from datetime import date, datetime, timezone
 
-from sqlalchemy import Boolean, Date, DateTime, Integer, String, Unicode, UnicodeText, create_engine
+from sqlalchemy import Boolean, Date, DateTime, Integer, String, Unicode, UnicodeText, create_engine, event
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, sessionmaker
 
 log = logging.getLogger(__name__)
@@ -52,7 +54,16 @@ class JobRun(Base):
     instance: Mapped[str | None] = mapped_column(String(100), nullable=True)
 
 
-def make_session_factory(url: str) -> sessionmaker:
+SQL_COPT_SS_ACCESS_TOKEN = 1256  # ODBC connection attribute that carries an Entra ID access token
+
+
+def token_attrs(token: str) -> dict:
+    """Pack an access token the way Microsoft's ODBC driver expects it (UTF-16-LE, length-prefixed)."""
+    raw = token.encode("utf-16-le")
+    return {SQL_COPT_SS_ACCESS_TOKEN: struct.pack(f"<I{len(raw)}s", len(raw), raw)}
+
+
+def make_session_factory(url: str, token_provider: Callable[[], str] | None = None) -> sessionmaker:
     kwargs = {"pool_pre_ping": True}
     if url.startswith("sqlite"):
         kwargs["connect_args"] = {"check_same_thread": False}
@@ -63,6 +74,16 @@ def make_session_factory(url: str) -> sessionmaker:
     else:
         kwargs["pool_recycle"] = 1800
     engine = create_engine(url, **kwargs)
+
+    if token_provider is not None:
+        # Every new database connection gets a fresh managed-identity token. The ODBC driver's own
+        # Authentication=ActiveDirectoryMsi option hung inside Docker on the scale set VMs, while
+        # fetching the token with azure-identity and handing it over connected in about a second.
+        @event.listens_for(engine, "do_connect")
+        def _add_token(dialect, conn_rec, cargs, cparams):
+            cparams["attrs_before"] = token_attrs(token_provider())
+            cparams.setdefault("timeout", 60)
+
     _create_tables(engine)
     return sessionmaker(bind=engine, expire_on_commit=False)
 
