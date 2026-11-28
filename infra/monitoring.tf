@@ -61,8 +61,8 @@ resource "azurerm_monitor_metric_alert" "queue_backlog" {
   scopes              = ["${azapi_resource.storage.id}/queueServices/default"]
   description         = "More than 20 enquiries are waiting to be processed"
   severity            = 2
-  frequency           = "PT5M"
-  window_size         = "PT15M"
+  frequency           = "PT1H"
+  window_size         = "PT1H"
   tags                = local.tags
 
   criteria {
