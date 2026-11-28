@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Contact us</h1>
+<p class="lead">Questions about an order, a return or our gear? We reply within one working day.</p>
+<form method="post" action="/enquiries" enctype="multipart/form-data" novalidate>
+  {% for field, label in [("name", "Your name"), ("email", "Email address"), ("subject", "Subject")] %}
+  <label for="{{ field }}">{{ label }}</label>
+  <input id="{{ field }}" name="{{ field }}" type="{{ 'email' if field == 'email' else 'text' }}" value="{{ values.get(field, '') }}" required>
+  {% if errors.get(field) %}<p class="error">{{ errors[field] }}</p>{% endif %}
+  {% endfor %}
+  <label for="message">Message</label>
+  <textarea id="message" name="message" rows="7" required>{{ values.get('message', '') }}</textarea>
+  {% if errors.get('message') %}<p class="error">{{ errors['message'] }}</p>{% endif %}
+  <label for="attachment">Attachment (optional: PDF, PNG, JPEG or text, up to 5 MB)</label>
+  <input id="attachment" name="attachment" type="file" accept=".pdf,.png,.jpg,.jpeg,.txt">
+  {% if errors.get('attachment') %}<p class="error">{{ errors['attachment'] }}</p>{% endif %}
+  <button type="submit">Send message</button>
+</form>
+{% endblock %}

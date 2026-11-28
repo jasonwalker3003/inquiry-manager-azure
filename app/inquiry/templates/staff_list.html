@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Staff: enquiries{% endblock %}
+{% block content %}
+<h1>Enquiries</h1>
+<p><a href="?status=open">Open</a> · <a href="?status=all">All</a></p>
+<table>
+  <thead><tr><th>#</th><th>Received (UTC)</th><th>Priority</th><th>Category</th><th>Subject</th><th>Status</th></tr></thead>
+  <tbody>
+  {% for e in enquiries %}
+  <tr class="p-{{ e.priority or 'none' }}">
+    <td><a href="/staff/{{ e.id }}">{{ e.id }}</a></td>
+    <td>{{ e.created_at.strftime('%d %b %H:%M') }}</td>
+    <td>{{ e.priority or '…' }}</td>
+    <td>{{ e.category or '…' }}</td>
+    <td><a href="/staff/{{ e.id }}">{{ e.subject }}</a></td>
+    <td>{{ e.status }}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="6">No enquiries.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

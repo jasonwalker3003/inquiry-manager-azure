@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Staff: enquiry #{{ e.id }}{% endblock %}
+{% block content %}
+<p><a href="/staff">← All enquiries</a></p>
+<h1>#{{ e.id }}: {{ e.subject }}</h1>
+<dl>
+  <dt>From</dt><dd>{{ e.name }} &lt;{{ e.email }}&gt;</dd>
+  <dt>Received</dt><dd>{{ e.created_at.strftime('%d %b %Y %H:%M') }} UTC</dd>
+  <dt>Category / priority</dt><dd>{{ e.category or '…' }} / {{ e.priority or '…' }} (by {{ e.triaged_by or '…' }})</dd>
+  <dt>Summary</dt><dd>{{ e.summary or '…' }}</dd>
+  <dt>Status</dt><dd>{{ e.status }}</dd>
+  {% if e.attachment_blob %}<dt>Attachment</dt><dd><a href="/staff/{{ e.id }}/attachment">Download</a></dd>{% endif %}
+</dl>
+<h2>Message</h2>
+<pre class="message">{{ e.message }}</pre>
+{% if e.draft_reply %}
+<h2>Drafted reply <span class="tag">check before sending</span></h2>
+<pre class="message draft">{{ e.draft_reply }}</pre>
+<p class="muted">Sources: {{ e.draft_sources or 'none: the policies did not answer this' }}</p>
+{% endif %}
+{% if e.status != 'resolved' %}
+<form method="post" action="/staff/{{ e.id }}/resolve"><button type="submit">Mark resolved</button></form>
+{% endif %}
+{% endblock %}

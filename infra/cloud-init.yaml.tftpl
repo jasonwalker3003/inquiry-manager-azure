@@ -1,0 +1,85 @@
+#cloud-config
+# Runs once when each scale set VM is created: installs Docker and starts the app as three systemd units.
+package_update: true
+packages:
+  - docker.io
+
+write_files:
+  - path: /etc/inquiry/app.env
+    permissions: "0600"
+    content: |
+%{ for key, value in app_env ~}
+      ${key}=${value}
+%{ endfor ~}
+  - path: /etc/inquiry/image.env
+    content: |
+      IMAGE=${image}
+
+  - path: /etc/systemd/system/inquiry-web.service
+    content: |
+      [Unit]
+      Description=Inquiry manager web app
+      After=docker.service network-online.target
+      Wants=network-online.target
+      Requires=docker.service
+      StartLimitIntervalSec=0
+
+      [Service]
+      EnvironmentFile=/etc/inquiry/image.env
+      ExecStartPre=-/usr/bin/docker rm -f inquiry-web
+      ExecStartPre=/usr/bin/docker pull $${IMAGE}
+      ExecStart=/usr/bin/docker run --name inquiry-web --env-file /etc/inquiry/app.env -e INSTANCE_NAME=%H -p 80:8000 $${IMAGE}
+      ExecStop=/usr/bin/docker stop inquiry-web
+      Restart=always
+      RestartSec=10
+
+      [Install]
+      WantedBy=multi-user.target
+
+  - path: /etc/systemd/system/inquiry-worker.service
+    content: |
+      [Unit]
+      Description=Inquiry manager queue worker
+      After=docker.service network-online.target inquiry-web.service
+      Wants=network-online.target
+      Requires=docker.service
+      StartLimitIntervalSec=0
+
+      [Service]
+      EnvironmentFile=/etc/inquiry/image.env
+      ExecStartPre=-/usr/bin/docker rm -f inquiry-worker
+      ExecStart=/usr/bin/docker run --name inquiry-worker --env-file /etc/inquiry/app.env -e INSTANCE_NAME=%H $${IMAGE} python -m inquiry.worker
+      ExecStop=/usr/bin/docker stop inquiry-worker
+      Restart=always
+      RestartSec=10
+
+      [Install]
+      WantedBy=multi-user.target
+
+  - path: /etc/systemd/system/inquiry-daily.service
+    content: |
+      [Unit]
+      Description=Inquiry manager daily summary (only one VM actually sends it)
+      Requires=docker.service
+
+      [Service]
+      Type=oneshot
+      EnvironmentFile=/etc/inquiry/image.env
+      ExecStart=/usr/bin/docker run --rm --env-file /etc/inquiry/app.env -e INSTANCE_NAME=%H $${IMAGE} python -m inquiry.jobs daily-summary
+
+  - path: /etc/systemd/system/inquiry-daily.timer
+    content: |
+      [Unit]
+      Description=Run the daily summary at 08:00 UTC
+
+      [Timer]
+      OnCalendar=*-*-* 08:00:00 UTC
+      RandomizedDelaySec=120
+
+      [Install]
+      WantedBy=timers.target
+
+runcmd:
+  - systemctl daemon-reload
+  - systemctl enable --now docker
+  - systemctl enable --now inquiry-web.service inquiry-worker.service inquiry-daily.timer
