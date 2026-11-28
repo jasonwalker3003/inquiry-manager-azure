@@ -73,6 +73,11 @@ def rule_based_triage(subject: str, message: str) -> Triage:
     return Triage(category, priority, summary, "rules")
 
 
+def is_content_filtered(exc: Exception) -> bool:
+    """True when Azure OpenAI refused the request because its content filter flagged the input."""
+    return getattr(exc, "code", None) == "content_filter" or "content management policy" in str(exc)
+
+
 def _wrap(subject: str, message: str) -> str:
     # Strip anything that looks like our delimiter so the customer can't close the tag early
     clean = f"Subject: {subject}\n\n{message}".replace("<enquiry>", "").replace("</enquiry>", "")
@@ -114,6 +119,11 @@ class AIClient:
                 raise ValueError(f"unexpected values: {data}")
             return Triage(category, priority, str(data.get("summary", ""))[:500], "ai")
         except Exception as exc:  # noqa: BLE001
+            if is_content_filtered(exc):
+                # Azure's content filter blocked the message, e.g. a prompt-injection attempt. Don't fall back
+                # to the keyword rules: they'd trust words like "urgent" and alert staff about an attack.
+                log.warning("Enquiry blocked by the Azure OpenAI content filter; marked low for review")
+                return Triage("general", "low", "Blocked by the AI content filter: check before replying", "filter")
             log.warning("AI triage failed, using rules instead: %s", exc)
             return rule_based_triage(subject, message)
 
