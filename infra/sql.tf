@@ -8,7 +8,9 @@ resource "azurerm_mssql_server" "sql" {
   version                       = "12.0"
   minimum_tls_version           = "1.2"
   public_network_access_enabled = false
-  tags                          = local.tags
+  # Proxy keeps every connection on 1433; the default (Redirect) also needs ports 11000-11999
+  connection_policy = "Proxy"
+  tags              = local.tags
 
   azuread_administrator {
     login_username              = azurerm_user_assigned_identity.app.name
