@@ -47,9 +47,8 @@ class Settings:
         odbc = (
             "Driver={ODBC Driver 18 for SQL Server};"
             f"Server=tcp:{self.sql_server},1433;Database={self.sql_database};"
-            "Encrypt=yes;TrustServerCertificate=no;Connection Timeout=90;"
-            # Sign in as the VM's managed identity: no password exists anywhere
-            f"Authentication=ActiveDirectoryMsi;UID={self.client_id}"
+            "Encrypt=yes;TrustServerCertificate=no;"
+            # No password and no Authentication= keyword: db.py hands the driver a managed-identity token
         )
         return "mssql+pyodbc:///?odbc_connect=" + urllib.parse.quote_plus(odbc)
 

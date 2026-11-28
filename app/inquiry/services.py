@@ -30,6 +30,14 @@ def credential_for(settings: Settings):
     return DefaultAzureCredential(managed_identity_client_id=settings.client_id)
 
 
+def sql_token(settings: Settings, credential):
+    """A function returning a fresh Entra ID token for Azure SQL, or None for SQLite."""
+    if not settings.sql_server:
+        return None
+    # The credential caches the token and refreshes it before it expires
+    return lambda: credential.get_token("https://database.windows.net/.default").token
+
+
 def build_services(settings: Settings | None = None, **overrides) -> Services:
     settings = settings or load_settings()
     credential = overrides.get("credential") or credential_for(settings)
@@ -47,7 +55,8 @@ def build_services(settings: Settings | None = None, **overrides) -> Services:
 
     return Services(
         settings=settings,
-        sessions=overrides.get("sessions") or make_session_factory(settings.sqlalchemy_url),
+        sessions=overrides.get("sessions")
+        or make_session_factory(settings.sqlalchemy_url, sql_token(settings, credential)),
         storage=storage,
         mailer=overrides.get("mailer") or make_mailer(settings, credential),
         ai=ai,
