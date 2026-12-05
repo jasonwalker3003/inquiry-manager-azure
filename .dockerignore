@@ -2,6 +2,9 @@
 .github
 .venv
 infra
+infra-aks
+chart
+k8s
 tests
 faq
 scripts

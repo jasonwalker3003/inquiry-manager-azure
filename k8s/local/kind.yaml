@@ -1,0 +1,10 @@
+# A one-node local Kubernetes cluster. Port 8080 on your laptop reaches NodePort 30080 inside it.
+kind: Cluster
+apiVersion: kind.x-k8s.io/v1alpha4
+name: inquiry
+nodes:
+  - role: control-plane
+    extraPortMappings:
+      - containerPort: 30080
+        hostPort: 8080
+        protocol: TCP

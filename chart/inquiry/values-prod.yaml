@@ -1,0 +1,16 @@
+# prod: at least two web pods, two workers, the daily summary, and Project 4's live data
+web:
+  hpa:
+    minReplicas: 2
+    maxReplicas: 4
+  pdb:
+    enabled: true
+    minAvailable: 1
+worker:
+  replicas: 2
+dailySummary:
+  enabled: true
+envOverrides:
+  SQL_DATABASE: inquiries
+  QUEUE_NAME: enquiries
+  ATTACHMENTS_CONTAINER: attachments

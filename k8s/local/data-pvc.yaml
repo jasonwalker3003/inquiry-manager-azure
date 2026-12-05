@@ -1,0 +1,10 @@
+# A disk for the SQLite database, shared by the web and worker pods (fine on a one-node cluster)
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: inquiry-data
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: 1Gi

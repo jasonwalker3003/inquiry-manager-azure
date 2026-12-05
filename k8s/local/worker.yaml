@@ -1,0 +1,56 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: worker
+  labels:
+    app: inquiry
+    component: worker
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: inquiry
+      component: worker
+  template:
+    metadata:
+      labels:
+        app: inquiry
+        component: worker
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        fsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: worker
+          image: inquiry:local
+          imagePullPolicy: IfNotPresent
+          command: ["python", "-m", "inquiry.worker"]
+          envFrom:
+            - configMapRef:
+                name: inquiry-config
+            - secretRef:
+                name: inquiry-secrets
+          env:
+            - name: INSTANCE_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+          resources:
+            requests:
+              cpu: 50m
+              memory: 160Mi
+            limits:
+              memory: 320Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: data
+              mountPath: /data
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: inquiry-data

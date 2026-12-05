@@ -1,0 +1,56 @@
+# Defaults. values-dev.yaml and values-prod.yaml override these; the pipeline adds the image tag,
+# the hostname and the Azure settings from Project 4's Terraform (appEnv).
+
+image:
+  repository: acrjwinq.azurecr.io/inquiry-manager
+  tag: ""                 # set by the pipeline: the Git commit SHA
+  pullPolicy: IfNotPresent
+
+serviceAccount:
+  name: inquiry
+
+# Workload identity: pods sign in to Azure as Project 4's managed identity, with no secret
+workloadIdentity:
+  clientId: ""            # the identity's client ID (appEnv.AZURE_CLIENT_ID)
+
+web:
+  replicas: 2             # used only when the HPA is off
+  resources:
+    requests:
+      cpu: 100m
+      memory: 192Mi
+    limits:
+      memory: 384Mi
+  hpa:
+    enabled: true
+    minReplicas: 2
+    maxReplicas: 4
+    cpuPercent: 60        # of the CPU request
+  pdb:
+    enabled: true
+    minAvailable: 1
+
+worker:
+  replicas: 1
+  resources:
+    requests:
+      cpu: 50m
+      memory: 160Mi
+    limits:
+      memory: 320Mi
+
+dailySummary:
+  enabled: false
+  schedule: "0 8 * * *"
+
+route:
+  enabled: true
+  hostname: ""            # set by the pipeline, e.g. inquiry.<gateway-ip>.nip.io
+  gateway:
+    name: public
+    namespace: ingress
+
+# Settings shared by every environment, from Project 4's Terraform output "app_env"
+appEnv: {}
+# Settings that differ per environment (they win over appEnv)
+envOverrides: {}

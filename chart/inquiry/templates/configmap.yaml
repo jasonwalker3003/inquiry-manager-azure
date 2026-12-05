@@ -1,0 +1,10 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "inquiry.fullname" . }}-config
+  labels:
+    {{- include "inquiry.labels" . | nindent 4 }}
+data:
+  {{- range $key, $value := merge (deepCopy .Values.envOverrides) .Values.appEnv }}
+  {{ $key }}: {{ $value | toString | quote }}
+  {{- end }}

@@ -1,0 +1,15 @@
+# dev: smallest footprint, its own database, queue and attachments container
+web:
+  hpa:
+    minReplicas: 1
+    maxReplicas: 3
+  pdb:
+    enabled: false        # with one pod, a PDB would block node maintenance
+worker:
+  replicas: 1
+dailySummary:
+  enabled: false          # only prod sends the staff summary
+envOverrides:
+  SQL_DATABASE: inquiries-dev
+  QUEUE_NAME: enquiries-dev
+  ATTACHMENTS_CONTAINER: attachments-dev
