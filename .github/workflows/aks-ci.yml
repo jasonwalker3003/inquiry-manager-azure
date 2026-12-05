@@ -1,0 +1,87 @@
+name: AKS CI
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+  id-token: write
+
+env:
+  ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+  ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+  ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+  ARM_USE_OIDC: "true"
+  TF_VAR_admin_object_id: ${{ vars.ADMIN_OBJECT_ID }}
+  KUBECONFORM_VERSION: v0.7.0
+  CHECKOV_VERSION: 3.4.14
+
+jobs:
+  lint-k8s:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: azure/setup-helm@1a275c3b69536ee54be43f2070a358922e12c8d4 # v4
+        with:
+          version: v3.19.0
+      - name: Install kubeconform
+        run: |
+          curl -fsSL "https://github.com/yannh/kubeconform/releases/download/${KUBECONFORM_VERSION}/kubeconform-linux-amd64.tar.gz" | tar -xz kubeconform
+          sudo mv kubeconform /usr/local/bin/
+      - name: helm lint (dev and prod values)
+        run: |
+          for env in dev prod; do
+            helm lint chart/inquiry -f "chart/inquiry/values-$env.yaml" --strict \
+              --set image.tag=ci --set route.hostname=ci.example.com
+          done
+      - name: Validate rendered manifests against Kubernetes schemas
+        run: |
+          schemas='https://raw.githubusercontent.com/datreeio/CRDs-catalog/main/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json'
+          for env in dev prod; do
+            helm template inquiry chart/inquiry -f "chart/inquiry/values-$env.yaml" \
+              --set image.tag=ci --set route.hostname=ci.example.com --set workloadIdentity.clientId=00000000-0000-0000-0000-000000000000 |
+              kubeconform -strict -summary -kubernetes-version 1.36.0 -schema-location default -schema-location "$schemas"
+          done
+          kubeconform -strict -summary -kubernetes-version 1.36.0 -schema-location default -schema-location "$schemas" \
+            -ignore-filename-pattern 'kind.yaml|kustomization.yaml' k8s/
+
+  scan-iac:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5
+        with:
+          python-version: "3.12"
+      - run: pip install "checkov==${CHECKOV_VERSION}"
+      - name: Checkov (fails on any finding not accepted in .checkov.yaml)
+        run: checkov -d infra-aks --config-file infra-aks/.checkov.yaml
+      - run: shellcheck -S warning scripts/*.sh infra-aks/*.sh
+
+  scan-image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - run: docker build -t inquiry-manager:ci .
+      - name: Trivy (fails on critical vulnerabilities that have a fix)
+        uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # v0.35.0
+        with:
+          image-ref: inquiry-manager:ci
+          severity: CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+      - name: Image size
+        run: docker image ls inquiry-manager:ci
+
+  plan-aks:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra-aks
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd # v3
+      - run: terraform fmt -check -recursive
+      - run: terraform init -backend-config=backend.hcl -input=false
+      - run: terraform validate
+      - run: terraform plan -input=false -lock-timeout=5m
