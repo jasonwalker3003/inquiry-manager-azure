@@ -40,6 +40,12 @@ variable "enable_compute" {
   default     = false
 }
 
+variable "enable_private_endpoints" {
+  description = "Lab switch: the SQL, Blob and Queue private endpoints without the scale set (Project 5's AKS uses them)"
+  type        = bool
+  default     = false
+}
+
 variable "vm_size" {
   type    = string
   default = "Standard_B2ats_v2"

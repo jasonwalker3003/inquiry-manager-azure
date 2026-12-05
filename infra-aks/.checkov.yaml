@@ -1,0 +1,29 @@
+# Checkov runs on every pull request and fails on any finding not listed here.
+# Each skipped check is an accepted risk for this lab, with the reason and the production fix.
+framework:
+  - terraform
+compact: true
+quiet: true
+skip-check:
+  # --- Registry (these need ACR Premium, about 10x the price of Basic) ---
+  - CKV_AZURE_139  # public network access: Premium only; production uses a private endpoint
+  - CKV_AZURE_163  # vulnerability scanning in ACR: images are scanned by Trivy in the pipeline instead
+  - CKV_AZURE_164  # signed images: production signs with Notation and verifies with a policy
+  - CKV_AZURE_165  # geo-replication: single region by design
+  - CKV_AZURE_166  # quarantine: Premium only
+  - CKV_AZURE_167  # retention policy: Premium only; old tags are purged by hand (see Costs)
+  - CKV_AZURE_233  # zone redundancy: Premium only
+  - CKV_AZURE_237  # dedicated data endpoints: Premium only
+  # --- Cluster ---
+  - CKV_AZURE_6    # authorised IP ranges: GitHub-hosted runners have changing IPs; access needs Entra ID anyway
+  - CKV_AZURE_115  # private cluster: would need self-hosted runners inside the VNet (Weeks 14-16 territory)
+  - CKV_AZURE_7    # network policy: not enabled yet; production adds Cilium or Calico policies per namespace
+  - CKV_AZURE_116  # Azure Policy add-on: extra pods on a small node; production enables it
+  - CKV_AZURE_117  # customer-managed disk encryption: platform-managed keys are used
+  - CKV_AZURE_227  # encryption at host: needs a subscription feature flag; production enables it
+  - CKV_AZURE_226  # ephemeral OS disk: Dasv5 sizes have no local disk to hold it
+  - CKV_AZURE_232  # system pool only runs critical add-ons: a lab has one pool; production adds a user pool
+  - CKV_AZURE_170  # paid tier with SLA: the Free tier is deliberate
+  - CKV_AZURE_172  # Secrets Store CSI autorotation: the CSI driver comes in the capstone
+  # --- Network ---
+  - CKV2_AZURE_31  # NSG on the node subnet: AKS manages its own NSG for load balancer rules
