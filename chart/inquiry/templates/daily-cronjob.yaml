@@ -1,0 +1,40 @@
+{{- if .Values.dailySummary.enabled }}
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ include "inquiry.fullname" . }}-daily-summary
+  labels:
+    {{- include "inquiry.labels" . | nindent 4 }}
+spec:
+  schedule: {{ .Values.dailySummary.schedule | quote }}
+  timeZone: "Etc/UTC"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        metadata:
+          labels:
+            {{- include "inquiry.selectorLabels" . | nindent 12 }}
+            app.kubernetes.io/component: daily-summary
+            {{- include "inquiry.podLabels" . | nindent 12 }}
+        spec:
+          restartPolicy: Never
+          serviceAccountName: {{ .Values.serviceAccount.name }}
+          securityContext:
+            {{- include "inquiry.podSecurity" . | nindent 12 }}
+          containers:
+            - name: daily-summary
+              image: {{ include "inquiry.image" . }}
+              imagePullPolicy: {{ .Values.image.pullPolicy }}
+              command: ["python", "-m", "inquiry.jobs", "daily-summary"]
+              envFrom:
+                - configMapRef:
+                    name: {{ include "inquiry.fullname" . }}-config
+              resources:
+                {{- toYaml .Values.worker.resources | nindent 16 }}
+              securityContext:
+                {{- include "inquiry.containerSecurity" . | nindent 16 }}
+{{- end }}

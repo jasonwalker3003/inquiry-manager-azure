@@ -1,0 +1,43 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "inquiry.fullname" . }}-worker
+  labels:
+    {{- include "inquiry.labels" . | nindent 4 }}
+    app.kubernetes.io/component: worker
+spec:
+  replicas: {{ .Values.worker.replicas }}
+  revisionHistoryLimit: 5
+  selector:
+    matchLabels:
+      {{- include "inquiry.selectorLabels" . | nindent 6 }}
+      app.kubernetes.io/component: worker
+  template:
+    metadata:
+      labels:
+        {{- include "inquiry.selectorLabels" . | nindent 8 }}
+        app.kubernetes.io/component: worker
+        {{- include "inquiry.podLabels" . | nindent 8 }}
+      annotations:
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum }}
+    spec:
+      serviceAccountName: {{ .Values.serviceAccount.name }}
+      securityContext:
+        {{- include "inquiry.podSecurity" . | nindent 8 }}
+      containers:
+        - name: worker
+          image: {{ include "inquiry.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command: ["python", "-m", "inquiry.worker"]
+          envFrom:
+            - configMapRef:
+                name: {{ include "inquiry.fullname" . }}-config
+          env:
+            - name: INSTANCE_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+          resources:
+            {{- toYaml .Values.worker.resources | nindent 12 }}
+          securityContext:
+            {{- include "inquiry.containerSecurity" . | nindent 12 }}

@@ -1,0 +1,49 @@
+# Kubernetes runs this once a day. Replaces Project 4's systemd timer on every VM.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: daily-summary
+spec:
+  schedule: "0 8 * * *"
+  timeZone: "Etc/UTC"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      template:
+        spec:
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            fsGroup: 10001
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: daily-summary
+              image: inquiry:local
+              imagePullPolicy: IfNotPresent
+              command: ["python", "-m", "inquiry.jobs", "daily-summary"]
+              envFrom:
+                - configMapRef:
+                    name: inquiry-config
+                - secretRef:
+                    name: inquiry-secrets
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 128Mi
+                limits:
+                  memory: 256Mi
+              securityContext:
+                allowPrivilegeEscalation: false
+                capabilities:
+                  drop: ["ALL"]
+              volumeMounts:
+                - name: data
+                  mountPath: /data
+          volumes:
+            - name: data
+              persistentVolumeClaim:
+                claimName: inquiry-data

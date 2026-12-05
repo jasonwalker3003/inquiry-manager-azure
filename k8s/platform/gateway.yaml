@@ -1,0 +1,21 @@
+# One shared entry point for every environment. It gets a single public IP; each environment's
+# HTTPRoute attaches to it with its own hostname. Applied by the pipeline before each deploy.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: ingress
+---
+apiVersion: gateway.networking.k8s.io/v1
+kind: Gateway
+metadata:
+  name: public
+  namespace: ingress
+spec:
+  gatewayClassName: approuting-istio
+  listeners:
+    - name: http
+      port: 80
+      protocol: HTTP
+      allowedRoutes:
+        namespaces:
+          from: All
