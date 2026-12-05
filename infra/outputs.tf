@@ -29,3 +29,9 @@ output "storage_account" {
 output "identity_client_id" {
   value = azurerm_user_assigned_identity.app.client_id
 }
+
+# Every setting the app needs, for Project 5's Helm deploys (sensitive: includes the staff email)
+output "app_env" {
+  value     = local.app_env
+  sensitive = true
+}

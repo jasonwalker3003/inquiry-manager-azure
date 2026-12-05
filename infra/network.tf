@@ -64,9 +64,10 @@ resource "azurerm_private_dns_zone_virtual_network_link" "dev" {
   registration_enabled  = false
 }
 
-# Private endpoints in Project 3's data subnet (billed by the hour, so behind the lab switch)
+# Private endpoints in Project 3's data subnet (billed by the hour, so behind a lab switch).
+# On with the scale set (enable_compute) or on their own for Project 5's AKS (enable_private_endpoints).
 locals {
-  endpoints = var.enable_compute ? {
+  endpoints = var.enable_compute || var.enable_private_endpoints ? {
     sql   = { target = azurerm_mssql_server.sql.id, subresource = "sqlServer" }
     blob  = { target = azapi_resource.storage.id, subresource = "blob" }
     queue = { target = azapi_resource.storage.id, subresource = "queue" }
