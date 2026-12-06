@@ -1,0 +1,11 @@
+NAME          REFERENCE                TARGETS       MINPODS   MAXPODS   REPLICAS   AGE
+inquiry-web   Deployment/inquiry-web   cpu: 1%/60%   1         3         1          17h
+inquiry-web   Deployment/inquiry-web   cpu: 465%/60%   1         3         1          17h
+inquiry-web   Deployment/inquiry-web   cpu: 465%/60%   1         3         3          17h
+NAME          REFERENCE                TARGETS         MINPODS   MAXPODS   REPLICAS   AGE
+inquiry-web   Deployment/inquiry-web   cpu: 465%/60%   1         3         3          17h
+inquiry-web   Deployment/inquiry-web   cpu: 296%/60%   1         3         3          17h
+inquiry-web   Deployment/inquiry-web   cpu: 78%/60%    1         3         3          17h
+inquiry-web   Deployment/inquiry-web   cpu: 1%/60%     1         3         3          17h
+inquiry-web   Deployment/inquiry-web   cpu: 1%/60%     1         3         3          18h
+inquiry-web   Deployment/inquiry-web   cpu: 1%/60%     1         3         1          18h
