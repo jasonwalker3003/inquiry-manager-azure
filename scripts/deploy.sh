@@ -43,7 +43,7 @@ helm upgrade --install "$release" chart/inquiry -n "$ns" --create-namespace \
   --set image.repository="$ACR.azurecr.io/inquiry-manager" \
   --set image.tag="$tag" \
   --set route.hostname="$host" \
-  --wait --timeout 5m || deployed=false
+  --wait --timeout 10m || deployed=false
 
 # 5. Smoke test through the gateway, exactly as a customer would arrive
 healthy=false
