@@ -33,4 +33,4 @@ RUN useradd --create-home --uid 10001 appuser && mkdir -p /data && chown 10001 /
 USER 10001
 
 EXPOSE 8000
-CMD ["gunicorn", "--workers", "2", "--bind", "0.0.0.0:8000", "--worker-tmp-dir", "/dev/shm", "--access-logfile", "-", "inquiry:create_app()"]
+CMD ["gunicorn", "--workers", "2", "--bind", "0.0.0.0:8000", "--worker-tmp-dir", "/dev/shm", "--access-logfile", "-", "inquiry:create_appp()"]
