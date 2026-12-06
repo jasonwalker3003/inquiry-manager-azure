@@ -33,7 +33,7 @@ variable "node_min_count" {
 variable "node_max_count" {
   description = "Cluster autoscaler cap, to bound the cost"
   type        = number
-  default     = 2
+  default     = 3
 }
 
 variable "aks_subnet_cidr" {
