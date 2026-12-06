@@ -1,0 +1,2 @@
+LAST SEEN   TYPE     REASON              OBJECT                        MESSAGE
+2m32s       Normal   NotTriggerScaleUp   pod/filler-7b58d5db4d-glp6n   pod didn't trigger scale-up: 1 max node group size reached
