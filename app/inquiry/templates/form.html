@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% block content %}
 <h1>Contact us</h1>
-<p class="lead">Questions about an order, a return or our gear? We reply within one working day.</p>
+<p class="lead">Questions about an order, a return or our gear? We usually reply the same day.</p>
 <form method="post" action="/enquiries" enctype="multipart/form-data" novalidate>
   {% for field, label in [("name", "Your name"), ("email", "Email address"), ("subject", "Subject")] %}
   <label for="{{ field }}">{{ label }}</label>
