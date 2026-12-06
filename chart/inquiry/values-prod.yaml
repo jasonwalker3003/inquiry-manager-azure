@@ -7,7 +7,7 @@ web:
     enabled: true
     minAvailable: 1
 worker:
-  replicas: 2
+  replicas: two
 dailySummary:
   enabled: true
 envOverrides:

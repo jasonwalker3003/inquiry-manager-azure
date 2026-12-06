@@ -38,7 +38,7 @@ resource "azurerm_kubernetes_cluster" "aks" {
   workload_identity_enabled = true
 
   # People and pipelines sign in with Entra ID; Azure roles decide what they can do
-  local_account_disabled            = true
+  local_account_disabled = false
   role_based_access_control_enabled = true
   azure_active_directory_role_based_access_control {
     azure_rbac_enabled = true
